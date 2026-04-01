@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>교실 자리 뽑기 — 배틀 로얄</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+
+<!-- ===== 1단계: 설정 화면 ===== -->
+<div id="screen-setup" class="screen active">
+  <h1 class="main-title">교실 자리 뽑기</h1>
+  <p class="subtitle">배틀 로얄로 자리를 정해보세요!</p>
+
+  <div class="setup-grid">
+    <!-- 학생 번호 입력 -->
+    <div class="card">
+      <h2>학생 번호 입력</h2>
+      <label class="field-label">마지막 번호가 몇 번인가요?</label>
+      <input type="number" id="lastNumber" min="1" max="50" value="30" class="num-input" />
+
+      <label class="field-label">제외할 번호 <span class="hint">(쉼표 구분, 예: 6, 9)</span></label>
+      <input type="text" id="excludeNumbers" placeholder="6, 9" class="text-input" />
+
+      <div id="studentPreview" class="student-preview"></div>
+      <div class="info-line">
+        총 참여: <span id="studentCount" class="count-blue">0</span>명
+      </div>
+    </div>
+
+    <!-- 교실 배치 설정 -->
+    <div class="card">
+      <h2>교실 배치 설정</h2>
+      <p class="hint">자리를 클릭해서 ON/OFF 토글</p>
+      <div class="classroom-wrap">
+        <div class="podium">교 탁</div>
+        <div id="setupGrid" class="grid"></div>
+      </div>
+      <div class="info-line">
+        활성 자리 수: <span id="seatCount" class="count-purple">0</span>개
+      </div>
+    </div>
+  </div>
+
+  <!-- 경고 -->
+  <div id="warning" class="warning hidden"></div>
+
+  <!-- 모드 선택 -->
+  <div class="mode-buttons">
+    <button id="btnNormal" class="btn btn-blue" disabled>⚡ 일반 모드로 배정</button>
+    <button id="btnBattle" class="btn btn-purple" disabled>⚔ 배틀 로얄 모드</button>
+  </div>
+</div>
+
+<!-- ===== 2-A: 일반 모드 ===== -->
+<div id="screen-normal" class="screen">
+  <h2 id="normalTitle" class="section-title">자리를 섞는 중...</h2>
+  <div id="normalCards" class="normal-cards"></div>
+</div>
+
+<!-- ===== 2-B: 배틀 로얄 ===== -->
+<div id="screen-battle" class="screen">
+  <div class="battle-layout">
+    <div class="battle-main">
+      <h2 class="section-title">⚔ 배틀 로얄</h2>
+      <div class="speed-controls">
+        <button class="speed-btn active" data-speed="normal">보통</button>
+        <button class="speed-btn" data-speed="dramatic">극적으로</button>
+      </div>
+      <div class="battle-arena-wrap">
+        <div class="classroom-wrap">
+          <div class="podium">교 탁</div>
+          <div id="battleGrid" class="grid"></div>
+        </div>
+        <div id="battleOverlay" class="battle-overlay"></div>
+      </div>
+      <div class="battle-bottom-bar">
+        <div id="killLog" class="kill-log">
+          <p class="placeholder">배틀이 곧 시작됩니다...</p>
+        </div>
+        <div id="wandererCount" class="wanderer-count">남은 방랑자: 0명</div>
+      </div>
+    </div>
+    <div class="battle-right">
+      <div class="card">
+        <h3 class="card-title">라운드: <span id="roundCounter">0</span></h3>
+        <div id="battlePhase" class="battle-phase-label">준비 중...</div>
+      </div>
+      <div class="card ranking-card">
+        <h3 class="card-title">학생 현황</h3>
+        <div id="battleStats" class="battle-stats-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 3단계: 결과 ===== -->
+<div id="screen-result" class="screen">
+  <h1 class="main-title">자리 배정 결과</h1>
+  <div class="result-layout">
+    <div id="captureArea" class="card result-grid-card">
+      <h2>교실 배치도</h2>
+      <div class="classroom-wrap">
+        <div class="podium">교 탁</div>
+        <div id="resultGrid" class="grid"></div>
+      </div>
+    </div>
+    <div class="card ranking-card">
+      <h2 id="resultRankTitle">도착 순위</h2>
+      <div id="resultRanking" class="ranking-list"></div>
+    </div>
+  </div>
+  <div class="mode-buttons">
+    <button id="btnScreenshot" class="btn btn-green">📸 스크린샷 저장</button>
+    <button id="btnRetry" class="btn btn-purple">🔄 다시 뽑기</button>
+    <button id="btnReset" class="btn btn-outline">🏠 처음부터</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
