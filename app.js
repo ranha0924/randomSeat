@@ -499,52 +499,40 @@ function battleTick() {
 // ─── 타겟 선택 ───
 function pickTarget(agent) {
   const seatKeys = activeSeatKeys();
+  const totalAgents = agents.length;
 
-  // 다른 공이 이미 이동 중이거나 앉아있는 자리 수집
-  const takenTargets = new Set();
-  agents.forEach(a => {
-    if (a !== agent && a.target) {
-      takenTargets.add(`${a.target.r}-${a.target.c}`);
-    }
+  // 초반 라운드에는 자리 수를 제한해서 경쟁을 유도
+  // 라운드가 진행될수록 개방되는 자리가 늘어남
+  const availableSeats = seatKeys.filter(k => !battleState.seatMap[k]);
+  const openRatio = Math.min(1, (battleState.round + 1) / (totalAgents * 0.8));
+  const openCount = Math.max(Math.ceil(totalAgents * 0.4), Math.ceil(availableSeats.length * openRatio));
+
+  // 시드 기반으로 매 라운드 같은 자리 세트 유지 (셔플용)
+  const shuffled = [...availableSeats].sort((a, b) => {
+    const ha = hashKey(a, battleState.round);
+    const hb = hashKey(b, battleState.round);
+    return ha - hb;
   });
+  const openSeats = new Set(shuffled.slice(0, openCount));
 
-  // 우선순위 1: 비어있고 아무도 안 가는 자리
+  // 우선순위 1: 빈 자리 (pending 아닌 곳) — 가까운 3개 중 랜덤 선택
   const emptySeats = seatKeys.filter(k =>
-    !battleState.seatMap[k] && !battleState.pendingSeats[k] && !takenTargets.has(k)
+    !battleState.seatMap[k] && !battleState.pendingSeats[k] && openSeats.has(k)
   );
   if (emptySeats.length > 0) {
-    let bestKey = null, bestDist = Infinity;
-    emptySeats.forEach(k => {
+    const scored = emptySeats.map(k => {
       const pos = cellPositions[k];
-      if (!pos) return;
-      const d = Math.hypot(pos.x - agent.pos.x, pos.y - agent.pos.y);
-      if (d < bestDist) { bestDist = d; bestKey = k; }
-    });
-    if (bestKey) {
-      const [r, c] = bestKey.split('-').map(Number);
+      if (!pos) return null;
+      return { key: k, dist: Math.hypot(pos.x - agent.pos.x, pos.y - agent.pos.y) };
+    }).filter(Boolean).sort((a, b) => a.dist - b.dist);
+    const pick = scored[Math.floor(Math.random() * Math.min(3, scored.length))];
+    if (pick) {
+      const [r, c] = pick.key.split('-').map(Number);
       return { r, c };
     }
   }
 
-  // 우선순위 2: 비어있지만 다른 공이 가는 중인 자리 (차선책)
-  const anyEmpty = seatKeys.filter(k =>
-    !battleState.seatMap[k] && !battleState.pendingSeats[k]
-  );
-  if (anyEmpty.length > 0) {
-    let bestKey = null, bestDist = Infinity;
-    anyEmpty.forEach(k => {
-      const pos = cellPositions[k];
-      if (!pos) return;
-      const d = Math.hypot(pos.x - agent.pos.x, pos.y - agent.pos.y);
-      if (d < bestDist) { bestDist = d; bestKey = k; }
-    });
-    if (bestKey) {
-      const [r, c] = bestKey.split('-').map(Number);
-      return { r, c };
-    }
-  }
-
-  // 우선순위 3: 다른 사람이 점령 중인 자리 빼앗기
+  // 우선순위 2: 다른 사람이 점령 중인 자리 빼앗기
   const stealable = Object.keys(battleState.pendingSeats)
     .filter(k => battleState.pendingSeats[k] !== agent.id);
   if (stealable.length > 0) {
@@ -553,7 +541,26 @@ function pickTarget(agent) {
     return { r, c };
   }
 
+  // 우선순위 3: 열리지 않은 빈 자리라도 선택 (후반 안전장치)
+  const anyEmpty = seatKeys.filter(k =>
+    !battleState.seatMap[k] && !battleState.pendingSeats[k]
+  );
+  if (anyEmpty.length > 0) {
+    const pick = anyEmpty[Math.floor(Math.random() * anyEmpty.length)];
+    const [r, c] = pick.split('-').map(Number);
+    return { r, c };
+  }
+
   return null;
+}
+
+// 간단한 해시 함수 (라운드별 자리 셔플용)
+function hashKey(key, round) {
+  let h = round * 2654435761;
+  for (let i = 0; i < key.length; i++) {
+    h = ((h << 5) - h + key.charCodeAt(i)) | 0;
+  }
+  return h;
 }
 
 // ─── 이동 ───
